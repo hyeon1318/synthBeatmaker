@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synth Beatmaker</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-color: rgba(22, 33, 62, 0.7);
+            --accent-color: #00ffcc;
+            --pad-off: #1a2238;
+            --pad-on: #ff0055;
+            --pad-active: #ffffff;
+            --text-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 스크롤 없애기 위해 위아래 패딩 최소화 */
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 0%, #1a2238 0%, transparent 70%);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px 20px;
+            overflow-y: hidden;
+            /* 세로 스크롤 강제 차단 */
+        }
+
+        /* 여백 및 폰트 크기 압축 */
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            color: var(--pad-on);
+            text-shadow: 0 0 15px rgba(255, 0, 85, 0.6);
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .nav-links {
+            margin-bottom: 15px;
+        }
+
+        .nav-links a {
+            color: var(--accent-color);
+            text-decoration: none;
+            border-bottom: 1px solid var(--accent-color);
+            padding-bottom: 2px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            text-shadow: 0 0 8px var(--accent-color);
+        }
+
+        /* 패널 한 줄 고정 (flex-wrap: nowrap) */
+        .control-panel {
+            background-color: var(--panel-color);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 15px 25px;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: nowrap;
+            /* 한 줄로 강제 고정 */
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 900px;
+            white-space: nowrap;
+            /* 글자 줄바꿈 방지 */
+        }
+
+        .kit-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+
+        select {
+            background: #0b0f19;
+            color: var(--accent-color);
+            border: 1px solid rgba(0, 255, 204, 0.3);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button {
+            background-color: var(--pad-off);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #2a3655;
+            transform: translateY(-2px);
+        }
+
+        button#playBtn.playing {
+            background-color: var(--accent-color);
+            color: #000;
+            box-shadow: 0 0 15px var(--accent-color);
+            border: none;
+        }
+
+        button#clearBtn:hover {
+            background-color: rgba(255, 0, 85, 0.2);
+            border-color: var(--pad-on);
+            color: var(--pad-on);
+        }
+
+        .bpm-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+
+        /* 슬라이더 시인성 대폭 개선 (눈에 띄는 밝은 배경) */
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.3);
+            /* 밝고 뚜렷한 배경선 */
+            height: 6px;
+            border-radius: 5px;
+            outline: none;
+            width: 120px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            background: var(--accent-color);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        /* 시퀀서 패딩 축소로 세로 길이 확보 */
+        .sequencer-container {
+            background-color: var(--panel-color);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            overflow-x: auto;
+        }
+
+        .track {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            min-width: 750px;
+        }
+
+        .track:last-child {
+            margin-bottom: 0;
+        }
+
+        .track-name {
+            width: 85px;
+            font-weight: 800;
+            color: var(--accent-color);
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        .pads {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 6px;
+            flex-grow: 1;
+        }
+
+        .pad {
+            aspect-ratio: 1;
+            background-color: var(--pad-off);
+            border: 1px solid rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .pad.on {
+            background-color: var(--pad-on);
+            border-color: #ff3377;
+            box-shadow: 0 0 12px rgba(255, 0, 85, 0.8), inset 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+
+        .pad.active {
+            border: 2px solid var(--pad-active);
+            transform: scale(1.1);
+            z-index: 10;
+        }
+
+        .pad:nth-child(4n+1) {
+            background-color: #1e293b;
+        }
+
+        .pad.on:nth-child(4n+1) {
+            background-color: var(--pad-on);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+            }
+
+            /* 모바일에서는 스크롤 허용 */
+            .control-panel {
+                flex-wrap: wrap;
+                padding: 15px;
+            }
+
+            /* 모바일에서만 줄바꿈 허용 */
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Synth Beatmaker</h1>
+        <p>Web Audio API 기반의 자작 전자 음악 비트 생성기</p>
+    </header>
+
+    <div class="nav-links">
+        <a href="lab.html">오디오 시각화 랩(Lab) 입장하기 &rarr;</a>
+    </div>
+
+    <div class="control-panel">
+        <div class="kit-container">
+            <label for="kitSelect">DRUM KIT:</label>
+            <select id="kitSelect">
+                <option value="retro">Retro Synth (기본)</option>
+                <option value="hiphop">808 Hip-Hop (저음)</option>
+                <option value="chiptune">8-Bit Game (게임)</option>
+            </select>
+        </div>
+        <button id="playBtn">PLAY</button>
+        <div class="bpm-container">
+            <label for="bpm">BPM: <span id="bpmVal">120</span></label>
+            <input type="range" id="bpm" min="60" max="200" value="120">
+        </div>
+        <button id="clearBtn">CLEAR ALL</button>
+    </div>
+
+    <div class="sequencer-container">
+        <div id="sequencer"></div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSynthSound(instrument) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            const currentKit = document.getElementById('kitSelect').value;
+
+            if (instrument === 'kick') {
+                if (currentKit === 'hiphop') {
+                    osc.frequency.setValueAtTime(80, now);
+                    osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    gain.gain.setValueAtTime(1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now); osc.stop(now + 0.5);
+                } else if (currentKit === 'chiptune') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(10, now + 0.1);
+                    gain.gain.setValueAtTime(0.8, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else {
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    gain.gain.setValueAtTime(1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                }
+            }
+            else if (instrument === 'snare') {
+                if (currentKit === 'hiphop') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(240, now);
+                    gain.gain.setValueAtTime(0.6, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (currentKit === 'chiptune') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now); osc.stop(now + 0.08);
+                } else {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180, now);
+                    gain.gain.setValueAtTime(0.7, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now); osc.stop(now + 0.15);
+                }
+            }
+            else if (instrument === 'hihat') {
+                if (currentKit === 'hiphop') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(12000, now);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+                    osc.start(now); osc.stop(now + 0.04);
+                } else if (currentKit === 'chiptune') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(8000, now);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.03);
+                    osc.start(now); osc.stop(now + 0.03);
+                } else {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(10000, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now); osc.stop(now + 0.05);
+                }
+            }
+            else if (instrument === 'clap') {
+                if (currentKit === 'hiphop') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(350, now);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now); osc.stop(now + 0.15);
+                } else if (currentKit === 'chiptune') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1000, now);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now); osc.stop(now + 0.05);
+                } else {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(400, now);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                }
+            }
+        }
+
+        const instruments = ['kick', 'snare', 'hihat', 'clap'];
+        const steps = 16;
+        let isPlaying = false;
+        let currentStep = 0;
+        let beatInterval = null;
+        let bpm = 120;
+
+        const gridState = Array(instruments.length).fill().map(() => Array(steps).fill(0));
+
+        const sequencerDiv = document.getElementById('sequencer');
+
+        const displayNames = { kick: '⚡ BASS', snare: '🎵 LEAD', hihat: '✨ HI-FI', clap: '🔥 FX' };
+
+        instruments.forEach((inst, instIdx) => {
+            const trackDiv = document.createElement('div');
+            trackDiv.classList.add('track');
+
+            const nameDiv = document.createElement('div');
+            nameDiv.classList.add('track-name');
+            nameDiv.innerText = displayNames[inst] || inst;
+            trackDiv.appendChild(nameDiv);
+
+            const padsDiv = document.createElement('div');
+            padsDiv.classList.add('pads');
+
+            for (let i = 0; i < steps; i++) {
+                const pad = document.createElement('div');
+                pad.classList.add('pad');
+                pad.dataset.track = instIdx;
+                pad.dataset.step = i;
+
+                pad.addEventListener('click', () => {
+                    const t = parseInt(pad.dataset.track);
+                    const s = parseInt(pad.dataset.step);
+
+                    if (gridState[t][s] === 0) {
+                        gridState[t][s] = 1;
+                        pad.classList.add('on');
+                        playSynthSound(instruments[t]);
+                    } else {
+                        gridState[t][s] = 0;
+                        pad.classList.remove('on');
+                    }
+                });
+
+                padsDiv.appendChild(pad);
+            }
+            trackDiv.appendChild(padsDiv);
+            sequencerDiv.appendChild(trackDiv);
+        });
+
+        const playBtn = document.getElementById('playBtn');
+        const bpmInput = document.getElementById('bpm');
+        const bpmVal = document.getElementById('bpmVal');
+        const clearBtn = document.getElementById('clearBtn');
+
+        function runSequence() {
+            const allPads = document.querySelectorAll('.pad');
+            allPads.forEach(p => p.classList.remove('active'));
+
+            const currentPads = document.querySelectorAll(`.pad[data-step="${currentStep}"]`);
+            currentPads.forEach(p => p.classList.add('active'));
+
+            for (let t = 0; t < instruments.length; t++) {
+                if (gridState[t][currentStep] === 1) {
+                    playSynthSound(instruments[t]);
+                }
+            }
+
+            currentStep = (currentStep + 1) % steps;
+        }
+
+        function startPlayback() {
+            const intervalMs = (60000 / bpm) / 4;
+            beatInterval = setInterval(runSequence, intervalMs);
+        }
+
+        playBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                clearInterval(beatInterval);
+                playBtn.innerText = 'PLAY';
+                playBtn.classList.remove('playing');
+                const allPads = document.querySelectorAll('.pad');
+                allPads.forEach(p => p.classList.remove('active'));
+                currentStep = 0;
+            } else {
+                startPlayback();
+                playBtn.innerText = 'STOP';
+                playBtn.classList.add('playing');
+            }
+            isPlaying = !isPlaying;
+        });
+
+        bpmInput.addEventListener('input', (e) => {
+            bpm = parseInt(e.target.value);
+            bpmVal.innerText = bpm;
+            if (isPlaying) {
+                clearInterval(beatInterval);
+                startPlayback();
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            for (let t = 0; t < instruments.length; t++) {
+                gridState[t].fill(0);
+            }
+            document.querySelectorAll('.pad').forEach(p => p.classList.remove('on'));
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sound Lab - 5th Beatmaker</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-color: rgba(22, 33, 62, 0.7);
+            --accent-color: #00ffcc;
+            --pad-on: #ff0055;
+            --text-color: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 0%, #1a2238 0%, transparent 70%);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header { text-align: center; margin-bottom: 20px; }
+        header h1 { 
+            font-size: 2.2rem; 
+            color: var(--accent-color); 
+            text-shadow: 0 0 15px rgba(0, 255, 204, 0.6); 
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+        header p { color: #94a3b8; font-weight: 500; font-size: 0.95rem; }
+
+        .container {
+            background-color: var(--panel-color);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        /* 캔버스 (파형이 그려지는 곳) */
+        canvas {
+            width: 100%;
+            height: 250px;
+            background-color: #05070a;
+            border: 2px solid rgba(0, 255, 204, 0.3);
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 0 15px rgba(0, 255, 204, 0.2);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        button {
+            background-color: #1a2238;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px 25px;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        button:active { transform: scale(0.95); }
+        button.kick:hover { border-color: #ff0055; color: #ff0055; box-shadow: 0 0 15px rgba(255,0,85,0.4); }
+        button.snare:hover { border-color: #00ffcc; color: #00ffcc; box-shadow: 0 0 15px rgba(0,255,204,0.4); }
+        button.hihat:hover { border-color: #ffdd00; color: #ffdd00; box-shadow: 0 0 15px rgba(255,221,0,0.4); }
+        button.synth:hover { border-color: #bb86fc; color: #bb86fc; box-shadow: 0 0 15px rgba(187,134,252,0.4); }
+
+        .back-btn {
+            display: inline-block;
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: bold;
+            border-bottom: 1px solid #94a3b8;
+            transition: all 0.3s ease;
+        }
+        .back-btn:hover { color: var(--pad-on); border-color: var(--pad-on); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Sound Lab Visualizer</h1>
+        <p>실시간 오디오 주파수 파형 분석기</p>
+    </header>
+
+    <div class="container">
+        <canvas id="visualizer"></canvas>
+
+        <div class="controls">
+            <button class="kick" onclick="playSound('kick')">⚡ BASS (Kick)</button>
+            <button class="snare" onclick="playSound('snare')">🎵 LEAD (Snare)</button>
+            <button class="hihat" onclick="playSound('hihat')">✨ HI-FI (Hi-hat)</button>
+            <button class="synth" onclick="playSound('synth')">🎹 SYNTH (Chord)</button>
+        </div>
+
+        <a href="index.html" class="back-btn">&larr; 시퀀서 메인 화면으로 돌아가기</a>
+    </div>
+
+    <script>
+        // Web Audio API 및 Analyser 초기화
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const analyser = audioCtx.createAnalyser();
+        
+        analyser.fftSize = 2048; // 주파수 해상도
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        
+        analyser.connect(audioCtx.destination);
+
+        // 캔버스 설정
+        const canvas = document.getElementById('visualizer');
+        const canvasCtx = canvas.getContext('2d');
+        
+        // 캔버스 크기를 해상도에 맞게 조정
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+
+        // 시각화 그리기 함수 (무한 루프)
+        function draw() {
+            requestAnimationFrame(draw);
+
+            analyser.getByteTimeDomainData(dataArray);
+
+            // 배경 지우기
+            canvasCtx.fillStyle = '#05070a';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 선 스타일 설정
+            canvasCtx.lineWidth = 3;
+            canvasCtx.strokeStyle = '#00ffcc';
+            canvasCtx.beginPath();
+
+            const sliceWidth = canvas.width * 1.0 / bufferLength;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * canvas.height / 2;
+
+                if (i === 0) {
+                    canvasCtx.moveTo(x, y);
+                } else {
+                    canvasCtx.lineTo(x, y);
+                }
+
+                x += sliceWidth;
+            }
+
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
+            canvasCtx.stroke();
+        }
+
+        // 그리기 시작
+        draw();
+
+        // 소리 발생기 (AnalyserNode로 연결)
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            // 핵심: destination이 아니라 analyser로 먼저 연결해야 화면에 그려짐
+            osc.connect(gain);
+            gain.connect(analyser); 
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'kick') {
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.5);
+                gain.gain.setValueAtTime(1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            } else if (type === 'snare') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(250, now);
+                gain.gain.setValueAtTime(0.6, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            } else if (type === 'hihat') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(10000, now);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'synth') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(329.63, now); // E4 음정
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.5, now + 0.1); // 부드러운 시작
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 1.0); // 긴 여음
+                
+                // 화음용 두 번째 오실레이터
+                const osc2 = audioCtx.createOscillator();
+                osc2.type = 'sawtooth';
+                osc2.frequency.setValueAtTime(415.30, now); // G#4 음정
+                osc2.connect(gain);
+                osc2.start(now); osc2.stop(now + 1.0);
+
+                osc.start(now); osc.stop(now + 1.0);
+            }
+        }
+    </script>
+</body>
+</html>
