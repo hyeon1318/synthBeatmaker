@@ -492,9 +492,14 @@
             isPlaying = !isPlaying;
         });
 
+        // 1. 드래그하는 동안 숫자는 실시간으로 변경
         bpmInput.addEventListener('input', (e) => {
             bpm = parseInt(e.target.value);
             bpmVal.innerText = bpm;
+        });
+
+        // 2. 마우스를 놓는 순간(마지막에 딱 한번) 타이머 재시작
+        bpmInput.addEventListener('change', () => {
             if (isPlaying) {
                 clearInterval(beatInterval);
                 startPlayback();
