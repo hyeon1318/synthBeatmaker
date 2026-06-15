@@ -123,7 +123,7 @@
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const analyser = audioCtx.createAnalyser();
         
-        analyser.fftSize = 2048; // 주파수 해상도
+        analyser.fftSize = 4096; // 주파수 해상도
         const bufferLength = analyser.frequencyBinCount;
         const dataArray = new Uint8Array(bufferLength);
         
